@@ -1,0 +1,168 @@
+/* CalendarBot Custom Styles */
+
+/* Main container styling */
+.main .block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+    max-width: 100%;
+}
+
+/* Sidebar styling */
+[data-testid="stSidebar"] {
+    background-color: #1a1a2e;
+}
+
+[data-testid="stSidebar"] .stMarkdown {
+    color: #e8e8e8;
+}
+
+/* Calendar toggle container */
+.calendar-toggle {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.calendar-color-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+    display: inline-block;
+}
+
+/* Event cards */
+.event-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 8px;
+    padding: 1rem;
+    margin: 0.5rem 0;
+    color: white;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+/* Diff view styling */
+.diff-added {
+    background-color: rgba(46, 204, 113, 0.2);
+    border-left: 4px solid #2ecc71;
+    padding: 0.5rem 1rem;
+    margin: 0.25rem 0;
+    border-radius: 0 4px 4px 0;
+}
+
+.diff-deleted {
+    background-color: rgba(231, 76, 60, 0.2);
+    border-left: 4px solid #e74c3c;
+    padding: 0.5rem 1rem;
+    margin: 0.25rem 0;
+    border-radius: 0 4px 4px 0;
+}
+
+.diff-modified {
+    background-color: rgba(241, 196, 15, 0.2);
+    border-left: 4px solid #f1c40f;
+    padding: 0.5rem 1rem;
+    margin: 0.25rem 0;
+    border-radius: 0 4px 4px 0;
+}
+
+/* Header styling */
+.app-header {
+    background: linear-gradient(90deg, #1a1a2e 0%, #16213e 100%);
+    padding: 1rem 2rem;
+    border-radius: 10px;
+    margin-bottom: 1rem;
+}
+
+.app-header h1 {
+    color: #e8e8e8;
+    margin: 0;
+    font-weight: 600;
+}
+
+/* Button styling */
+.stButton > button {
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.stButton > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* File uploader styling */
+[data-testid="stFileUploader"] {
+    border: 2px dashed rgba(255, 255, 255, 0.3);
+    border-radius: 10px;
+    padding: 1rem;
+}
+
+/* FullCalendar container */
+.fullcalendar-container {
+    background: white;
+    border-radius: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    padding: 1rem;
+    margin-top: 1rem;
+}
+
+/* Navigation pills */
+.nav-pills {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.nav-pill {
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #e8e8e8;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.nav-pill:hover, .nav-pill.active {
+    background: #4A90E2;
+    color: white;
+}
+
+/* Date navigation */
+.date-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin: 1rem 0;
+}
+
+.date-nav button {
+    background: transparent;
+    border: 1px solid #4A90E2;
+    color: #4A90E2;
+    padding: 0.5rem 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.date-nav button:hover {
+    background: #4A90E2;
+    color: white;
+}
+
+/* Print-friendly styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    .fullcalendar-container {
+        box-shadow: none;
+        border: 1px solid #ccc;
+    }
+}
+
