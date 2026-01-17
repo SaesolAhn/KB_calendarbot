@@ -20,6 +20,9 @@ sqlalchemy>=2.0.0
 # PDF Export
 reportlab>=4.0.0
 
+# Image Export (matplotlib)
+matplotlib>=3.7.0
+
 # Utilities
 Pillow>=10.0.0
 

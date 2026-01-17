@@ -1,22 +1,49 @@
-/* CalendarBot Custom Styles */
+/* CalendarBot Custom Styles - Separate Calendar Management Theme */
+
+/* ==================== Base Styles ==================== */
 
 /* Main container styling */
 .main .block-container {
-    padding-top: 2rem;
+    padding-top: 1.5rem;
     padding-bottom: 2rem;
     max-width: 100%;
 }
 
-/* Sidebar styling */
+/* Typography */
+h1, h2, h3, h4, h5, h6 {
+    font-weight: 600;
+    color: #1a1a2e;
+}
+
+/* ==================== Sidebar ==================== */
+
 [data-testid="stSidebar"] {
-    background-color: #1a1a2e;
+    background: linear-gradient(180deg, #1a1a2e 0%, #16213e 100%);
 }
 
 [data-testid="stSidebar"] .stMarkdown {
     color: #e8e8e8;
 }
 
-/* Calendar toggle container */
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3,
+[data-testid="stSidebar"] h4 {
+    color: #ffffff !important;
+}
+
+[data-testid="stSidebar"] .stCaption {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+/* Sidebar dividers */
+[data-testid="stSidebar"] hr {
+    border-color: rgba(255, 255, 255, 0.15);
+    margin: 1rem 0;
+}
+
+/* ==================== Calendar Toggle ==================== */
+
 .calendar-toggle {
     display: flex;
     align-items: center;
@@ -27,47 +54,89 @@
 .calendar-color-dot {
     width: 12px;
     height: 12px;
-    border-radius: 50%;
+    border-radius: 4px;
     margin-right: 8px;
     display: inline-block;
+    flex-shrink: 0;
 }
 
-/* Event cards */
+/* ==================== Type Badges ==================== */
+
+.type-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.type-badge.analyst {
+    background: rgba(74, 144, 226, 0.2);
+    color: #4A90E2;
+}
+
+.type-badge.client {
+    background: rgba(126, 211, 33, 0.2);
+    color: #7ED321;
+}
+
+.type-badge.internal {
+    background: rgba(245, 166, 35, 0.2);
+    color: #F5A623;
+}
+
+.type-badge.personal {
+    background: rgba(144, 19, 254, 0.2);
+    color: #9013FE;
+}
+
+/* ==================== Event Cards ==================== */
+
 .event-card {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
     border-radius: 8px;
     padding: 1rem;
     margin: 0.5rem 0;
     color: white;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transition: transform 0.2s, box-shadow 0.2s;
 }
 
-/* Diff view styling */
+.event-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
+}
+
+/* ==================== Diff View ==================== */
+
 .diff-added {
-    background-color: rgba(46, 204, 113, 0.2);
-    border-left: 4px solid #2ecc71;
+    background-color: rgba(126, 211, 33, 0.15);
+    border-left: 4px solid #7ED321;
     padding: 0.5rem 1rem;
     margin: 0.25rem 0;
     border-radius: 0 4px 4px 0;
 }
 
 .diff-deleted {
-    background-color: rgba(231, 76, 60, 0.2);
-    border-left: 4px solid #e74c3c;
+    background-color: rgba(208, 2, 27, 0.15);
+    border-left: 4px solid #D0021B;
     padding: 0.5rem 1rem;
     margin: 0.25rem 0;
     border-radius: 0 4px 4px 0;
 }
 
 .diff-modified {
-    background-color: rgba(241, 196, 15, 0.2);
-    border-left: 4px solid #f1c40f;
+    background-color: rgba(245, 166, 35, 0.15);
+    border-left: 4px solid #F5A623;
     padding: 0.5rem 1rem;
     margin: 0.25rem 0;
     border-radius: 0 4px 4px 0;
 }
 
-/* Header styling */
+/* ==================== Header ==================== */
+
 .app-header {
     background: linear-gradient(90deg, #1a1a2e 0%, #16213e 100%);
     padding: 1rem 2rem;
@@ -76,31 +145,49 @@
 }
 
 .app-header h1 {
-    color: #e8e8e8;
+    color: #ffffff;
     margin: 0;
     font-weight: 600;
 }
 
-/* Button styling */
+/* ==================== Buttons ==================== */
+
 .stButton > button {
-    border-radius: 8px;
+    border-radius: 6px;
     font-weight: 500;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
 }
 
 .stButton > button:hover {
-    transform: translateY(-2px);
+    transform: translateY(-1px);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-/* File uploader styling */
+/* Primary button */
+.stButton > button[kind="primary"] {
+    background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+    border: none;
+}
+
+.stButton > button[kind="primary"]:hover {
+    background: linear-gradient(135deg, #357ABD 0%, #2E5A8E 100%);
+}
+
+/* ==================== File Uploader ==================== */
+
 [data-testid="stFileUploader"] {
     border: 2px dashed rgba(255, 255, 255, 0.3);
     border-radius: 10px;
     padding: 1rem;
+    transition: border-color 0.2s;
 }
 
-/* FullCalendar container */
+[data-testid="stFileUploader"]:hover {
+    border-color: rgba(74, 144, 226, 0.5);
+}
+
+/* ==================== Calendar Grid ==================== */
+
 .fullcalendar-container {
     background: white;
     border-radius: 12px;
@@ -109,7 +196,8 @@
     margin-top: 1rem;
 }
 
-/* Navigation pills */
+/* ==================== Navigation ==================== */
+
 .nav-pills {
     display: flex;
     gap: 0.5rem;
@@ -122,15 +210,19 @@
     background: rgba(255, 255, 255, 0.1);
     color: #e8e8e8;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
+    border: none;
+    font-weight: 500;
 }
 
-.nav-pill:hover, .nav-pill.active {
+.nav-pill:hover,
+.nav-pill.active {
     background: #4A90E2;
     color: white;
 }
 
-/* Date navigation */
+/* ==================== Date Navigation ==================== */
+
 .date-nav {
     display: flex;
     align-items: center;
@@ -146,7 +238,7 @@
     padding: 0.5rem 1rem;
     border-radius: 6px;
     cursor: pointer;
-    transition: all 0.3s ease;
+    transition: all 0.2s ease;
 }
 
 .date-nav button:hover {
@@ -154,9 +246,116 @@
     color: white;
 }
 
-/* Print-friendly styles */
+/* ==================== Metrics ==================== */
+
+[data-testid="stMetricValue"] {
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: #1a1a2e;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #666;
+    font-size: 0.9rem;
+}
+
+/* ==================== Tabs ==================== */
+
+.stTabs [data-baseweb="tab-list"] {
+    gap: 8px;
+    background: transparent;
+}
+
+.stTabs [data-baseweb="tab"] {
+    padding: 10px 20px;
+    border-radius: 6px 6px 0 0;
+    font-weight: 500;
+}
+
+.stTabs [data-baseweb="tab-highlight"] {
+    background-color: #4A90E2;
+}
+
+/* ==================== Forms ==================== */
+
+.stForm {
+    background: #f8f9fa;
+    padding: 1.5rem;
+    border-radius: 8px;
+    border: 1px solid #e0e0e0;
+}
+
+/* ==================== Inputs ==================== */
+
+.stSelectbox > div > div,
+.stNumberInput > div > div > input,
+.stTextInput > div > div > input,
+.stTextArea > div > div > textarea {
+    border-radius: 6px;
+}
+
+/* ==================== Expander ==================== */
+
+.streamlit-expanderHeader {
+    font-weight: 600;
+    font-size: 1rem;
+    color: #1a1a2e;
+}
+
+/* ==================== Download Button ==================== */
+
+.stDownloadButton > button {
+    background: linear-gradient(135deg, #4A90E2 0%, #357ABD 100%);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+.stDownloadButton > button:hover {
+    background: linear-gradient(135deg, #357ABD 0%, #2E5A8E 100%);
+    transform: translateY(-1px);
+}
+
+/* ==================== Checkbox ==================== */
+
+[data-testid="stSidebar"] .stCheckbox label {
+    color: #e8e8e8;
+}
+
+.stCheckbox label span {
+    font-weight: 400;
+}
+
+/* ==================== Alerts ==================== */
+
+.stAlert {
+    border-radius: 8px;
+}
+
+/* ==================== Tooltip ==================== */
+
+.tooltip {
+    position: fixed;
+    background: #1a1a2e;
+    color: white;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    max-width: 280px;
+    z-index: 1000;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    pointer-events: none;
+}
+
+/* ==================== Print Styles ==================== */
+
 @media print {
     .no-print {
+        display: none !important;
+    }
+    
+    [data-testid="stSidebar"] {
         display: none !important;
     }
     
@@ -164,5 +363,20 @@
         box-shadow: none;
         border: 1px solid #ccc;
     }
+    
+    .stButton {
+        display: none !important;
+    }
 }
 
+/* ==================== Responsive ==================== */
+
+@media (max-width: 768px) {
+    .main .block-container {
+        padding: 1rem;
+    }
+    
+    [data-testid="stMetricValue"] {
+        font-size: 1.4rem;
+    }
+}

@@ -1,48 +1,20 @@
 """
-CalendarBot Backend Package
-Contains core logic for ICS parsing, diff engine, database operations, and PDF export.
+CalendarBot Backend Module
 """
-from .database import DatabaseManager, Calendar, Event, Snapshot
+from .database import DatabaseManager, Calendar, Event, CalendarPreset, UserSettings, OverviewState
 from .ics_parser import ICSParser
-from .diff_engine import DiffEngine, DiffType, DiffEntry, DiffReport
-from .pdf_exporter import PDFExporter, generate_calendar_pdf, generate_diff_pdf
-from .utils import (
-    get_korean_weekday,
-    get_target_timezone,
-    format_time_only,
-    format_date_korean,
-    parse_ical_datetime,
-    time_to_numerical,
-    get_event_start,
-    sanitize_filename,
-    TARGET_TIMEZONE,
-)
+from .diff_engine import DiffEngine
+from .matplotlib_exporter import export_calendar_image, export_from_database
 
 __all__ = [
-    # Database
     "DatabaseManager",
     "Calendar",
-    "Event", 
-    "Snapshot",
-    # Parser
+    "Event",
+    "CalendarPreset",
+    "UserSettings",
+    "OverviewState",
     "ICSParser",
-    # Diff Engine
     "DiffEngine",
-    "DiffType",
-    "DiffEntry",
-    "DiffReport",
-    # PDF Export
-    "PDFExporter",
-    "generate_calendar_pdf",
-    "generate_diff_pdf",
-    # Utilities
-    "get_korean_weekday",
-    "get_target_timezone",
-    "format_time_only",
-    "format_date_korean",
-    "parse_ical_datetime",
-    "time_to_numerical",
-    "get_event_start",
-    "sanitize_filename",
-    "TARGET_TIMEZONE",
+    "export_calendar_image",
+    "export_from_database"
 ]

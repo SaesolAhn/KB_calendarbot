@@ -1,13 +1,20 @@
 """
 CalendarBot Calendar View Page
-Main interactive calendar display with multi-calendar support.
+Main interactive calendar display with work-week timetable view.
 """
 import streamlit as st
 from datetime import date, datetime, timedelta
 from typing import Optional
+import io
 
 from backend.database import DatabaseManager
-from frontend.components.fullcalendar import render_fullcalendar, get_visible_events
+from backend.matplotlib_exporter import export_from_database, collect_display_days
+from frontend.components.workweek_grid import (
+    render_workweek_grid,
+    collect_display_days as grid_collect_days,
+    get_events_for_display
+)
+from config import DEFAULT_START_HOUR, DEFAULT_END_HOUR, NUMBER_OF_WEEKS
 
 
 def render_calendar_view(db: DatabaseManager):
@@ -20,26 +27,28 @@ def render_calendar_view(db: DatabaseManager):
     # Page header
     st.markdown("""
     <div style="margin-bottom: 1.5rem;">
-        <h1 style="margin: 0; font-size: 2rem; font-weight: 600;">📅 Calendar View</h1>
+        <h1 style="margin: 0; font-size: 2rem; font-weight: 600;">Calendar View</h1>
         <p style="margin: 0.5rem 0 0 0; color: #666;">
-            View and manage your calendars in one place
+            Work-week timetable view of your calendars
         </p>
     </div>
     """, unsafe_allow_html=True)
     
-    # Get all visible events
-    events = get_visible_events(db)
+    # Get user settings
+    settings = db.get_user_settings()
     
-    # Quick stats
+    # Get all calendars and events
     calendars = db.get_all_calendars()
     visible_calendars = [c for c in calendars if c.visible]
     
+    # Quick stats
     col1, col2, col3, col4 = st.columns(4)
     with col1:
         st.metric("Total Calendars", len(calendars))
     with col2:
         st.metric("Visible", len(visible_calendars))
     with col3:
+        events, _, _ = get_events_for_display(db)
         st.metric("Total Events", len(events))
     with col4:
         today_events = sum(1 for e in events if _is_today(e))
@@ -47,32 +56,48 @@ def render_calendar_view(db: DatabaseManager):
     
     st.divider()
     
-    # Navigation controls
-    render_navigation_controls()
+    # Navigation and controls
+    render_navigation_controls(db, settings)
     
-    # Calendar component
+    # Get display parameters
+    current_date = st.session_state.get("current_date", date.today())
+    num_weeks = st.session_state.get("num_weeks", settings.default_weeks)
+    show_weekends = st.session_state.get("show_weekends", settings.show_weekends)
+    start_hour = st.session_state.get("start_hour", settings.working_hours_start)
+    end_hour = st.session_state.get("end_hour", settings.working_hours_end)
+    
+    # Collect display days
+    working_days = settings.get_working_days() if not show_weekends else list(range(7))
+    display_days = grid_collect_days(current_date, num_weeks, working_days, show_weekends)
+    
+    if not display_days:
+        st.warning("No days to display with current settings.")
+        return
+    
+    # Get visible calendar IDs
+    visible_ids = [c.id for c in visible_calendars]
+    
+    if not visible_ids:
+        st.info("No calendars visible. Use the sidebar to show calendars or import new ones.")
+        render_empty_grid(display_days, start_hour, end_hour)
+        return
+    
+    # Get events for display
+    events, calendar_colors, calendar_names = get_events_for_display(db, visible_ids)
+    
     if not events:
-        st.info(
-            "📭 No events to display. "
-            "Import a calendar using the sidebar to get started!"
-        )
-        
-        # Show placeholder calendar anyway
-        render_fullcalendar(
-            events=[],
-            initial_view=st.session_state.get("calendar_view", "dayGridMonth"),
-            initial_date=st.session_state.get("current_date", date.today()).isoformat(),
-            show_weekends=st.session_state.get("show_weekends", True),
-            height=650
-        )
+        st.info("No events to display for the selected calendars and date range.")
+        render_empty_grid(display_days, start_hour, end_hour)
     else:
-        # Render the interactive calendar
-        calendar_response = render_fullcalendar(
+        # Render the work-week grid
+        calendar_response = render_workweek_grid(
             events=events,
-            initial_view=st.session_state.get("calendar_view", "dayGridMonth"),
-            initial_date=st.session_state.get("current_date", date.today()).isoformat(),
-            show_weekends=st.session_state.get("show_weekends", True),
-            height=650
+            display_days=display_days,
+            start_hour=start_hour,
+            end_hour=end_hour,
+            height=650,
+            calendar_colors=calendar_colors,
+            calendar_names=calendar_names
         )
         
         # Handle calendar interactions
@@ -87,34 +112,30 @@ def render_calendar_view(db: DatabaseManager):
     render_calendar_legend(visible_calendars)
 
 
-def render_navigation_controls():
-    """Render date navigation controls."""
+def render_navigation_controls(db: DatabaseManager, settings):
+    """Render date navigation and export controls."""
     col1, col2, col3, col4, col5 = st.columns([1, 1, 2, 1, 1])
     
     current_date = st.session_state.get("current_date", date.today())
+    num_weeks = st.session_state.get("num_weeks", settings.default_weeks)
     
     with col1:
-        if st.button("◀ Prev", use_container_width=True):
-            current_date = navigate_date(current_date, -1)
+        if st.button("Prev", use_container_width=True, key="nav_prev"):
+            current_date = current_date - timedelta(weeks=num_weeks)
             st.session_state.current_date = current_date
             st.rerun()
     
     with col2:
-        if st.button("Today", use_container_width=True):
+        if st.button("Today", use_container_width=True, key="nav_today"):
             st.session_state.current_date = date.today()
             st.rerun()
     
     with col3:
         # Date display
-        view = st.session_state.get("calendar_view", "dayGridMonth")
-        if view == "dayGridMonth":
-            date_str = current_date.strftime("%B %Y")
-        elif view == "timeGridWeek":
-            week_start = current_date - timedelta(days=current_date.weekday())
-            week_end = week_start + timedelta(days=6)
-            date_str = f"{week_start.strftime('%b %d')} - {week_end.strftime('%b %d, %Y')}"
-        else:
-            date_str = current_date.strftime("%A, %B %d, %Y")
+        days_since_monday = current_date.weekday()
+        week_start = current_date - timedelta(days=days_since_monday)
+        week_end = week_start + timedelta(weeks=num_weeks) - timedelta(days=1)
+        date_str = f"{week_start.strftime('%b %d')} - {week_end.strftime('%b %d, %Y')}"
         
         st.markdown(
             f'<h3 style="text-align: center; margin: 0; padding: 0.5rem 0;">{date_str}</h3>',
@@ -122,55 +143,117 @@ def render_navigation_controls():
         )
     
     with col4:
-        if st.button("Next ▶", use_container_width=True):
-            current_date = navigate_date(current_date, 1)
+        if st.button("Next", use_container_width=True, key="nav_next"):
+            current_date = current_date + timedelta(weeks=num_weeks)
             st.session_state.current_date = current_date
             st.rerun()
     
     with col5:
-        # Export button
-        if st.button("📄 Export", use_container_width=True, help="Export calendar to PDF"):
+        if st.button("Export", use_container_width=True, key="export_btn", help="Export calendar to image"):
             st.session_state.show_export_dialog = True
-
-
-def navigate_date(current: date, direction: int) -> date:
-    """
-    Navigate to the next/previous period based on current view.
+            st.rerun()
     
-    Args:
-        current: Current date
-        direction: -1 for previous, 1 for next
+    # Export dialog
+    if st.session_state.get("show_export_dialog"):
+        render_export_dialog(db, settings)
+
+
+def render_export_dialog(db: DatabaseManager, settings):
+    """Render the export dialog."""
+    with st.expander("Export Options", expanded=True):
+        col1, col2 = st.columns(2)
         
-    Returns:
-        New date
-    """
-    view = st.session_state.get("calendar_view", "dayGridMonth")
-    
-    if view == "dayGridMonth":
-        # Move by month
-        if direction > 0:
-            if current.month == 12:
-                return current.replace(year=current.year + 1, month=1)
-            else:
-                return current.replace(month=current.month + 1)
-        else:
-            if current.month == 1:
-                return current.replace(year=current.year - 1, month=12)
-            else:
-                return current.replace(month=current.month - 1)
-    
-    elif view == "timeGridWeek":
-        # Move by week
-        return current + timedelta(weeks=direction)
-    
-    else:
-        # Move by day
-        return current + timedelta(days=direction)
+        with col1:
+            export_format = st.selectbox(
+                "Format",
+                options=["jpg", "pdf"],
+                format_func=lambda x: x.upper(),
+                index=0 if settings.export_format == "jpg" else 1,
+                key="export_format_select"
+            )
+        
+        with col2:
+            export_weeks = st.selectbox(
+                "Weeks",
+                options=[1, 2, 3, 4],
+                index=st.session_state.get("num_weeks", settings.default_weeks) - 1,
+                key="export_weeks_select"
+            )
+        
+        include_changes = st.checkbox(
+            "Include change log",
+            value=settings.export_include_changes,
+            key="export_include_changes"
+        )
+        
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            if st.button("Generate Export", type="primary", use_container_width=True, key="generate_export"):
+                with st.spinner("Generating export..."):
+                    try:
+                        # Get visible calendar IDs
+                        calendars = db.get_all_calendars()
+                        visible_ids = [c.id for c in calendars if c.visible]
+                        
+                        if not visible_ids:
+                            st.error("No visible calendars to export.")
+                            return
+                        
+                        # Generate export
+                        current_date = st.session_state.get("current_date", date.today())
+                        
+                        image_bytes = export_from_database(
+                            db=db,
+                            calendar_ids=visible_ids,
+                            start_date=current_date,
+                            num_weeks=export_weeks,
+                            format=export_format,
+                            include_changes=include_changes
+                        )
+                        
+                        # Store for download
+                        st.session_state.export_data = image_bytes
+                        st.session_state.export_format = export_format
+                        st.success("Export generated!")
+                        
+                    except Exception as e:
+                        st.error(f"Export failed: {str(e)}")
+        
+        with col2:
+            if st.button("Cancel", use_container_width=True, key="cancel_export"):
+                st.session_state.show_export_dialog = False
+                st.rerun()
+        
+        # Download button if export is ready
+        if st.session_state.get("export_data"):
+            export_format = st.session_state.get("export_format", "jpg")
+            filename = f"calendar_export.{export_format}"
+            
+            st.download_button(
+                label=f"Download {export_format.upper()}",
+                data=st.session_state.export_data,
+                file_name=filename,
+                mime=f"image/{'jpeg' if export_format == 'jpg' else 'pdf'}",
+                use_container_width=True,
+                key="download_export"
+            )
+
+
+def render_empty_grid(display_days, start_hour, end_hour):
+    """Render an empty grid placeholder."""
+    render_workweek_grid(
+        events=[],
+        display_days=display_days,
+        start_hour=start_hour,
+        end_hour=end_hour,
+        height=650
+    )
 
 
 def handle_calendar_interaction(response: dict, events: list):
     """
-    Handle interactions from the FullCalendar component.
+    Handle interactions from the calendar component.
     
     Args:
         response: Response dictionary from the component
@@ -186,20 +269,17 @@ def handle_calendar_interaction(response: dict, events: list):
         event_id = response.get("id")
         for event in events:
             if event.get("id") == event_id:
-                st.session_state.selected_event = event
+                st.session_state.selected_event = {
+                    **event,
+                    "calendarName": response.get("calendarName"),
+                    "calendarId": response.get("calendarId")
+                }
                 break
     
     elif interaction_type == "dateClick":
-        # Store clicked date
         clicked_date = response.get("date")
         if clicked_date:
             st.session_state.clicked_date = clicked_date
-    
-    elif interaction_type == "viewChange":
-        # Update view state
-        new_view = response.get("view")
-        if new_view and new_view != st.session_state.get("calendar_view"):
-            st.session_state.calendar_view = new_view
 
 
 def render_event_details(event: dict):
@@ -214,33 +294,49 @@ def render_event_details(event: dict):
     col1, col2 = st.columns([3, 1])
     
     with col1:
-        st.markdown("### 📋 Event Details")
+        st.markdown("### Event Details")
     
     with col2:
-        if st.button("✕ Close", key="close_event_details"):
+        if st.button("Close", key="close_event_details"):
             st.session_state.selected_event = None
             st.rerun()
     
     # Event info
     st.markdown(f"**{event.get('title', 'No Title')}**")
     
+    # Calendar name
+    calendar_name = event.get("calendarName") or event.get("extendedProps", {}).get("calendar_name")
+    if calendar_name:
+        st.caption(f"Calendar: {calendar_name}")
+    
     if event.get("allDay"):
-        st.markdown("📅 All-day event")
+        st.markdown("All-day event")
     else:
         start = event.get("start")
         end = event.get("end")
         if start:
             try:
                 start_dt = datetime.fromisoformat(start.replace("Z", "+00:00"))
-                st.markdown(f"🕐 Start: {start_dt.strftime('%Y-%m-%d %H:%M')}")
+                st.markdown(f"Start: {start_dt.strftime('%Y-%m-%d %H:%M')}")
             except:
-                st.markdown(f"🕐 Start: {start}")
+                st.markdown(f"Start: {start}")
         if end:
             try:
                 end_dt = datetime.fromisoformat(end.replace("Z", "+00:00"))
-                st.markdown(f"🕑 End: {end_dt.strftime('%Y-%m-%d %H:%M')}")
+                st.markdown(f"End: {end_dt.strftime('%Y-%m-%d %H:%M')}")
             except:
-                st.markdown(f"🕑 End: {end}")
+                st.markdown(f"End: {end}")
+    
+    # Description
+    description = event.get("extendedProps", {}).get("description")
+    if description:
+        st.markdown("**Description:**")
+        st.markdown(description)
+    
+    # Location
+    location = event.get("extendedProps", {}).get("location")
+    if location:
+        st.markdown(f"**Location:** {location}")
 
 
 def render_calendar_legend(calendars: list):
@@ -254,7 +350,7 @@ def render_calendar_legend(calendars: list):
         return
     
     st.divider()
-    st.markdown("### 🎨 Legend")
+    st.markdown("### Legend")
     
     cols = st.columns(min(len(calendars), 4))
     
@@ -284,4 +380,3 @@ def _is_today(event: dict) -> bool:
     except:
         pass
     return False
-
