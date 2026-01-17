@@ -59,8 +59,9 @@ def render_calendar_view(db: DatabaseManager):
     # Navigation and controls
     render_navigation_controls(db, settings)
     
-    # Get display parameters
-    current_date = st.session_state.get("current_date", date.today())
+    # Get display parameters - use app launch date as default
+    app_launch_date = st.session_state.get("app_launch_date", date.today())
+    current_date = st.session_state.get("current_date", app_launch_date)
     num_weeks = st.session_state.get("num_weeks", settings.default_weeks)
     show_weekends = st.session_state.get("show_weekends", settings.show_weekends)
     start_hour = st.session_state.get("start_hour", settings.working_hours_start)
@@ -116,7 +117,9 @@ def render_navigation_controls(db: DatabaseManager, settings):
     """Render date navigation and export controls."""
     col1, col2, col3, col4, col5 = st.columns([1, 1, 2, 1, 1])
     
-    current_date = st.session_state.get("current_date", date.today())
+    # Use app launch date as default
+    app_launch_date = st.session_state.get("app_launch_date", date.today())
+    current_date = st.session_state.get("current_date", app_launch_date)
     num_weeks = st.session_state.get("num_weeks", settings.default_weeks)
     
     with col1:
@@ -200,8 +203,16 @@ def render_export_dialog(db: DatabaseManager, settings):
                             st.error("No visible calendars to export.")
                             return
                         
-                        # Generate export
-                        current_date = st.session_state.get("current_date", date.today())
+                        # Generate export - use app launch date if current_date not set
+                        app_launch_date = st.session_state.get("app_launch_date", date.today())
+                        current_date = st.session_state.get("current_date", app_launch_date)
+                        
+                        # Get calendar name(s) for filename
+                        if len(visible_ids) == 1:
+                            cal = db.get_calendar(visible_ids[0])
+                            calendar_name = cal.name if cal else "calendar"
+                        else:
+                            calendar_name = "calendars"
                         
                         image_bytes = export_from_database(
                             db=db,
@@ -212,9 +223,10 @@ def render_export_dialog(db: DatabaseManager, settings):
                             include_changes=include_changes
                         )
                         
-                        # Store for download
+                        # Store for download with calendar name and date
                         st.session_state.export_data = image_bytes
                         st.session_state.export_format = export_format
+                        st.session_state.export_calendar_name = calendar_name
                         st.success("Export generated!")
                         
                     except Exception as e:
@@ -228,7 +240,15 @@ def render_export_dialog(db: DatabaseManager, settings):
         # Download button if export is ready
         if st.session_state.get("export_data"):
             export_format = st.session_state.get("export_format", "jpg")
-            filename = f"calendar_export.{export_format}"
+            calendar_name = st.session_state.get("export_calendar_name", "calendar")
+            
+            # Format filename as {calendar_name}_{MMDD}.{format}
+            today_mmdd = date.today().strftime("%m%d")
+            # Sanitize calendar name for filename
+            safe_name = "".join(c for c in calendar_name if c.isalnum() or c in " -_").strip()[:50]
+            if not safe_name:
+                safe_name = "calendar"
+            filename = f"{safe_name}_{today_mmdd}.{export_format}"
             
             st.download_button(
                 label=f"Download {export_format.upper()}",

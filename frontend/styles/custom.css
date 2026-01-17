@@ -15,6 +15,39 @@ h1, h2, h3, h4, h5, h6 {
     color: #1a1a2e;
 }
 
+/* Dark mode typography */
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4,
+[data-theme="dark"] h5,
+[data-theme="dark"] h6,
+.stApp[data-theme="dark"] h1,
+.stApp[data-theme="dark"] h2,
+.stApp[data-theme="dark"] h3,
+.stApp[data-theme="dark"] h4,
+.stApp[data-theme="dark"] h5,
+.stApp[data-theme="dark"] h6 {
+    color: #fafafa !important;
+}
+
+/* Dark mode markdown */
+[data-theme="dark"] .stMarkdown,
+.stApp[data-theme="dark"] .stMarkdown {
+    color: #fafafa !important;
+}
+
+[data-theme="dark"] .stMarkdown strong,
+.stApp[data-theme="dark"] .stMarkdown strong {
+    color: #ffffff !important;
+}
+
+/* Dark mode labels */
+[data-theme="dark"] label,
+.stApp[data-theme="dark"] label {
+    color: #fafafa !important;
+}
+
 /* ==================== Sidebar ==================== */
 
 [data-testid="stSidebar"] {
@@ -285,6 +318,20 @@ h1, h2, h3, h4, h5, h6 {
     border: 1px solid #e0e0e0;
 }
 
+/* Dark mode forms */
+[data-theme="dark"] .stForm,
+.stApp[data-theme="dark"] .stForm {
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+}
+
+[data-theme="dark"] .stForm label,
+.stApp[data-theme="dark"] .stForm label,
+[data-theme="dark"] .stForm p,
+.stApp[data-theme="dark"] .stForm p {
+    color: #fafafa !important;
+}
+
 /* ==================== Inputs ==================== */
 
 .stSelectbox > div > div,
@@ -300,6 +347,12 @@ h1, h2, h3, h4, h5, h6 {
     font-weight: 600;
     font-size: 1rem;
     color: #1a1a2e;
+}
+
+/* Dark mode expander */
+[data-theme="dark"] .streamlit-expanderHeader,
+.stApp[data-theme="dark"] .streamlit-expanderHeader {
+    color: #fafafa !important;
 }
 
 /* ==================== Download Button ==================== */

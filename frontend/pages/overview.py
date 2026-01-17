@@ -76,10 +76,11 @@ def render_overview_controls(db: DatabaseManager, calendars: List, overview_stat
     col1, col2, col3, col4 = st.columns([0.25, 0.25, 0.25, 0.25])
     
     with col1:
-        # Date range
+        # Date range - use app launch date as default
+        app_launch_date = st.session_state.get("app_launch_date", date.today())
         start_date = st.date_input(
             "Start Date",
-            value=st.session_state.get("overview_start_date", date.today()),
+            value=st.session_state.get("overview_start_date", app_launch_date),
             key="overview_start"
         )
         st.session_state.overview_start_date = start_date
@@ -111,14 +112,15 @@ def render_overview_controls(db: DatabaseManager, calendars: List, overview_stat
     with col4:
         # Change filter
         change_options = {"all": "All Events", "new": "New Only", "modified": "Modified Only", "deleted": "Deleted Only"}
+        current_filter = st.session_state.get("overview_change_filter", "all")
+        current_index = list(change_options.keys()).index(current_filter) if current_filter in change_options else 0
         change_filter = st.selectbox(
             "Show Changes",
             options=list(change_options.keys()),
             format_func=lambda x: change_options[x],
-            index=0,
+            index=current_index,
             key="overview_change_filter"
         )
-        st.session_state.overview_change_filter = change_filter
     
     # Second row: Mark as reviewed button and last checked info
     col1, col2 = st.columns([0.7, 0.3])
@@ -231,8 +233,9 @@ def render_overview_grid(db: DatabaseManager, calendars: List, overview_state):
         st.info("Select at least one analyst from the list to view their calendar.")
         return
     
-    # Get display parameters
-    start_date = st.session_state.get("overview_start_date", date.today())
+    # Get display parameters - use app launch date as default
+    app_launch_date = st.session_state.get("app_launch_date", date.today())
+    start_date = st.session_state.get("overview_start_date", app_launch_date)
     num_weeks = st.session_state.get("overview_weeks", 3)
     display_mode = st.session_state.get("overview_mode", "overlay")
     change_filter = st.session_state.get("overview_change_filter", "all")

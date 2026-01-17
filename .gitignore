@@ -57,6 +57,10 @@ uploads/*
 data/*.db
 !data/.gitkeep
 
+# Exports directory (exported images and PDFs)
+exports/*
+!exports/.gitkeep
+
 # Environment variables
 .env
 .env.local

@@ -159,9 +159,13 @@ def init_session_state(db: DatabaseManager):
     if "selected_calendars" not in st.session_state:
         st.session_state.selected_calendars = []
     
-    # Date navigation
+    # App launch date (set once when app first launches in this session)
+    if "app_launch_date" not in st.session_state:
+        st.session_state.app_launch_date = date.today()
+    
+    # Date navigation - use app launch date as initial date
     if "current_date" not in st.session_state:
-        st.session_state.current_date = date.today()
+        st.session_state.current_date = st.session_state.app_launch_date
     
     # View settings
     if "calendar_view" not in st.session_state:
