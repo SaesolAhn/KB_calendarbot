@@ -23,3 +23,14 @@ reportlab>=4.0.0
 # Utilities
 Pillow>=10.0.0
 
+# API Server (v2.0)
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.5.0
+
+# Telegram Bot (v2.0)
+python-telegram-bot>=20.0
+
+# Image Generation (v2.0)
+matplotlib>=3.8.0
+numpy>=1.24.0

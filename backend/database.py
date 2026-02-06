@@ -132,7 +132,7 @@ class Snapshot(Base):
 class DiffSummary(Base):
     """Model for storing per-calendar diff summaries."""
     __tablename__ = "diff_summaries"
-    
+
     id = Column(Integer, primary_key=True, autoincrement=True)
     calendar_id = Column(Integer, ForeignKey("calendars.id"), nullable=False)
     diff_date = Column(DateTime, default=datetime.utcnow)
@@ -142,10 +142,10 @@ class DiffSummary(Base):
     change_details = Column(Text)  # JSON string with detailed change information
     date_range_start = Column(DateTime)  # Start of date range for this diff
     date_range_end = Column(DateTime)  # End of date range for this diff
-    
+
     # Relationships
     calendar = relationship("Calendar", back_populates="diff_summaries")
-    
+
     def to_dict(self) -> Dict[str, Any]:
         return {
             "id": self.id,
@@ -157,6 +157,55 @@ class DiffSummary(Base):
             "change_details": json.loads(self.change_details) if self.change_details else [],
             "date_range_start": self.date_range_start.isoformat() if self.date_range_start else None,
             "date_range_end": self.date_range_end.isoformat() if self.date_range_end else None,
+        }
+
+
+class Analyst(Base):
+    """Model for storing analyst information (maps to calendars)."""
+    __tablename__ = "analysts"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(255), nullable=False, unique=True, index=True)
+    email = Column(String(255), nullable=True)
+    telegram_id = Column(String(100), nullable=True)  # For Telegram notifications
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    # Relationships
+    calendars = relationship("AnalystCalendar", back_populates="analyst", cascade="all, delete-orphan")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "name": self.name,
+            "email": self.email,
+            "telegram_id": self.telegram_id,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
+class AnalystCalendar(Base):
+    """Association table linking analysts to their calendars."""
+    __tablename__ = "analyst_calendars"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    analyst_id = Column(Integer, ForeignKey("analysts.id"), nullable=False)
+    calendar_id = Column(Integer, ForeignKey("calendars.id"), nullable=False)
+    is_primary = Column(Boolean, default=False)  # Primary calendar for this analyst
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    # Relationships
+    analyst = relationship("Analyst", back_populates="calendars")
+    calendar = relationship("Calendar")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "analyst_id": self.analyst_id,
+            "calendar_id": self.calendar_id,
+            "is_primary": self.is_primary,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
         }
 
 
@@ -504,4 +553,187 @@ class DatabaseManager:
             return session.query(Calendar).filter(
                 Calendar.ics_filename == ics_filename
             ).first()
+
+    # Analyst operations
+    def create_analyst(
+        self,
+        name: str,
+        email: Optional[str] = None,
+        telegram_id: Optional[str] = None
+    ) -> Analyst:
+        """Create a new analyst."""
+        with self.get_session() as session:
+            analyst = Analyst(
+                name=name,
+                email=email,
+                telegram_id=telegram_id,
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow()
+            )
+            session.add(analyst)
+            session.commit()
+            session.refresh(analyst)
+            return analyst
+
+    def get_analyst(self, analyst_id: int) -> Optional[Analyst]:
+        """Get an analyst by ID."""
+        with self.get_session() as session:
+            return session.query(Analyst).filter(Analyst.id == analyst_id).first()
+
+    def get_analyst_by_name(self, name: str) -> Optional[Analyst]:
+        """Get an analyst by name (case-insensitive partial match)."""
+        with self.get_session() as session:
+            # Try exact match first
+            analyst = session.query(Analyst).filter(Analyst.name == name).first()
+            if analyst:
+                return analyst
+            # Try case-insensitive partial match
+            return session.query(Analyst).filter(
+                Analyst.name.ilike(f"%{name}%")
+            ).first()
+
+    def get_all_analysts(self) -> List[Analyst]:
+        """Get all analysts."""
+        with self.get_session() as session:
+            analysts = session.query(Analyst).order_by(Analyst.name).all()
+            for analyst in analysts:
+                session.expunge(analyst)
+            return analysts
+
+    def update_analyst(
+        self,
+        analyst_id: int,
+        name: Optional[str] = None,
+        email: Optional[str] = None,
+        telegram_id: Optional[str] = None
+    ) -> Optional[Analyst]:
+        """Update analyst properties."""
+        with self.get_session() as session:
+            analyst = session.query(Analyst).filter(Analyst.id == analyst_id).first()
+            if analyst:
+                if name is not None:
+                    analyst.name = name
+                if email is not None:
+                    analyst.email = email
+                if telegram_id is not None:
+                    analyst.telegram_id = telegram_id
+                analyst.updated_at = datetime.utcnow()
+                session.commit()
+                session.refresh(analyst)
+            return analyst
+
+    def delete_analyst(self, analyst_id: int) -> bool:
+        """Delete an analyst and their calendar associations."""
+        with self.get_session() as session:
+            analyst = session.query(Analyst).filter(Analyst.id == analyst_id).first()
+            if analyst:
+                session.delete(analyst)
+                session.commit()
+                return True
+            return False
+
+    # AnalystCalendar operations
+    def link_analyst_to_calendar(
+        self,
+        analyst_id: int,
+        calendar_id: int,
+        is_primary: bool = False
+    ) -> AnalystCalendar:
+        """Link an analyst to a calendar."""
+        with self.get_session() as session:
+            # Check if link already exists
+            existing = session.query(AnalystCalendar).filter(
+                AnalystCalendar.analyst_id == analyst_id,
+                AnalystCalendar.calendar_id == calendar_id
+            ).first()
+            if existing:
+                existing.is_primary = is_primary
+                session.commit()
+                session.refresh(existing)
+                return existing
+
+            # If setting as primary, unset other primaries for this analyst
+            if is_primary:
+                session.query(AnalystCalendar).filter(
+                    AnalystCalendar.analyst_id == analyst_id
+                ).update({"is_primary": False})
+
+            link = AnalystCalendar(
+                analyst_id=analyst_id,
+                calendar_id=calendar_id,
+                is_primary=is_primary,
+                created_at=datetime.utcnow()
+            )
+            session.add(link)
+            session.commit()
+            session.refresh(link)
+            return link
+
+    def unlink_analyst_from_calendar(self, analyst_id: int, calendar_id: int) -> bool:
+        """Remove the link between an analyst and a calendar."""
+        with self.get_session() as session:
+            link = session.query(AnalystCalendar).filter(
+                AnalystCalendar.analyst_id == analyst_id,
+                AnalystCalendar.calendar_id == calendar_id
+            ).first()
+            if link:
+                session.delete(link)
+                session.commit()
+                return True
+            return False
+
+    def get_calendars_for_analyst(self, analyst_id: int) -> List[Calendar]:
+        """Get all calendars linked to an analyst."""
+        with self.get_session() as session:
+            links = session.query(AnalystCalendar).filter(
+                AnalystCalendar.analyst_id == analyst_id
+            ).all()
+            calendar_ids = [link.calendar_id for link in links]
+            if not calendar_ids:
+                return []
+            calendars = session.query(Calendar).filter(
+                Calendar.id.in_(calendar_ids)
+            ).all()
+            for cal in calendars:
+                session.expunge(cal)
+            return calendars
+
+    def get_events_for_analyst(
+        self,
+        analyst_id: int,
+        start_date: Optional[datetime] = None,
+        end_date: Optional[datetime] = None
+    ) -> List[Event]:
+        """Get all events for an analyst across all their calendars."""
+        with self.get_session() as session:
+            # Get calendar IDs for this analyst
+            links = session.query(AnalystCalendar).filter(
+                AnalystCalendar.analyst_id == analyst_id
+            ).all()
+            calendar_ids = [link.calendar_id for link in links]
+
+            if not calendar_ids:
+                return []
+
+            query = session.query(Event).filter(Event.calendar_id.in_(calendar_ids))
+
+            if start_date:
+                query = query.filter(Event.end_time >= start_date)
+            if end_date:
+                query = query.filter(Event.start_time <= end_date)
+
+            events = query.order_by(Event.start_time).all()
+            for evt in events:
+                session.expunge(evt)
+            return events
+
+    def get_analyst_calendar_links(self, analyst_id: int) -> List[AnalystCalendar]:
+        """Get all calendar links for an analyst."""
+        with self.get_session() as session:
+            links = session.query(AnalystCalendar).filter(
+                AnalystCalendar.analyst_id == analyst_id
+            ).all()
+            for link in links:
+                session.expunge(link)
+            return links
 

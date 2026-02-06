@@ -1,14 +1,17 @@
 # CalendarBot 📅
 
-Interactive calendar application for viewing, comparing, and managing ICS calendar files.
+Multi-platform calendar management system with Telegram bot integration for analyst schedule queries.
 
 ## Features
 
 - **Multi-Calendar Support**: Import multiple ICS files and toggle their visibility
 - **Interactive Calendar View**: FullCalendar.js-powered interface with month/week/day views
+- **Analyst Management**: Link calendars to analysts for availability tracking
+- **Availability Finder**: Find free time slots for analysts (7 AM - 6 PM, weekdays)
+- **Telegram Bot**: Query schedules via Telegram with natural language support
+- **REST API**: FastAPI backend for external integrations
 - **Diff & Changelog**: Compare calendar versions and track changes over time
-- **PDF Export**: Export calendar views and diff reports to PDF
-- **Persistent Storage**: SQLite database saves your calendars between sessions
+- **Calendar Image Generation**: Week view images for Telegram responses
 
 ## Quick Start
 
@@ -18,74 +21,109 @@ Interactive calendar application for viewing, comparing, and managing ICS calend
 pip install -r requirements.txt
 ```
 
-### 2. Run the Application
+### 2. Configure Environment
 
 ```bash
-streamlit run app.py
+cp .env.example .env
+# Edit .env with your Telegram bot token
 ```
 
-The app will open in your browser at `http://localhost:8501`
+### 3. Run All Services
 
-## Usage
+```bash
+python run.py
+```
 
-### Importing Calendars
+Or run individual services:
 
-1. Use the sidebar to upload ICS files
-2. Each calendar gets a unique color automatically
-3. Toggle visibility using checkboxes
+```bash
+streamlit run app.py              # Web UI on port 8501
+uvicorn api:app --reload          # API on port 8000
+python telegram_bot.py            # Telegram bot
+```
 
-### Comparing Calendar Versions
+## Services
 
-1. Navigate to "Diff View" using the sidebar
-2. Upload old and new versions of a calendar
-3. Set the date range filter
-4. Click "Compare Files" to see changes
+| Service | URL | Description |
+|---------|-----|-------------|
+| Web UI | http://localhost:8501 | Streamlit calendar interface |
+| API | http://localhost:8000 | FastAPI REST endpoints |
+| API Docs | http://localhost:8000/docs | Swagger documentation |
 
-### Keyboard Shortcuts (Calendar View)
+## Telegram Bot Commands
 
-- **←/→**: Navigate to previous/next period
-- **T**: Jump to today
+| Command | Description |
+|---------|-------------|
+| `/start` | Welcome message and help |
+| `/analysts` | List all configured analysts |
+| `/schedule <name>` | Show weekly calendar image |
+| `/free <name>` | Find 3 available 1-hour slots |
+| `/free <name> 2h` | Find 2-hour slots |
+| `/busy <name>` | Show meeting statistics |
+| `/mutual <n1>, <n2>` | Find mutual availability |
+
+**Natural language examples:**
+- "give me 3 timeslots for Lee Euntek"
+- "schedule for Kim Minjun"
+- "when is Park free?"
+
+## API Endpoints
+
+```
+GET  /api/analysts                     # List all analysts
+GET  /api/analysts/{name}/availability # Find free slots
+GET  /api/analysts/{name}/image        # Get calendar image
+GET  /api/analysts/{name}/events       # Get analyst's events
+GET  /api/mutual-availability          # Find mutual availability
+```
 
 ## Project Structure
 
 ```
 calendarbot/
 ├── app.py                  # Streamlit entry point
-├── config.py               # Application configuration
-├── requirements.txt        # Python dependencies
+├── api.py                  # FastAPI REST API
+├── telegram_bot.py         # Telegram bot
+├── run.py                  # Multi-service launcher
+├── config.py               # Configuration
 ├── backend/
-│   ├── database.py         # SQLite models & operations
+│   ├── database.py         # SQLAlchemy models (Calendar, Event, Analyst)
+│   ├── availability.py     # AvailabilityFinder service
+│   ├── image_generator.py  # Calendar image generation
 │   ├── ics_parser.py       # ICS file parsing
-│   ├── diff_engine.py      # Calendar comparison logic
-│   ├── pdf_exporter.py     # PDF generation
-│   └── utils.py            # Timezone & locale helpers
+│   ├── diff_engine.py      # Calendar comparison
+│   └── pdf_exporter.py     # PDF generation
 ├── frontend/
 │   ├── pages/
 │   │   ├── calendar_view.py
-│   │   └── diff_view.py
+│   │   ├── all_calendars_view.py
+│   │   ├── diff_view.py
+│   │   ├── availability_view.py
+│   │   └── settings_view.py
 │   ├── components/
 │   │   ├── fullcalendar.py
-│   │   ├── sidebar.py
-│   │   └── event_modal.py
+│   │   └── sidebar.py
 │   └── styles/
 │       └── custom.css
-├── data/                   # SQLite database storage
+├── data/                   # SQLite database
 └── uploads/                # Uploaded ICS files
 ```
 
-## Legacy Script
+## Configuration
 
-The original `CALENDARBOT_v8.py` is preserved for reference. It uses:
-- Matplotlib for static visualization
-- Tkinter for file selection dialogs
-- A folder-based workflow (new/ → old/)
+Default settings (configurable in `config.py`):
+- **Timezone**: Asia/Seoul
+- **Working Hours**: 7 AM - 6 PM
+- **Weekends**: Excluded from availability
 
 ## Technologies
 
 - **Frontend**: Streamlit + FullCalendar.js
-- **Backend**: Python, SQLAlchemy
-- **Database**: SQLite
-- **PDF Generation**: ReportLab
+- **API**: FastAPI + Pydantic
+- **Bot**: python-telegram-bot
+- **Database**: SQLite + SQLAlchemy
+- **Image Generation**: Matplotlib
+- **PDF Export**: ReportLab
 
 ## Requirements
 

@@ -37,17 +37,38 @@ def render_sidebar(db: DatabaseManager):
         
         # Navigation
         st.markdown("### 🧭 Navigation")
+
+        # Row 1: Calendar views
         col1, col2 = st.columns(2)
         with col1:
-            if st.button("📅 Calendar", use_container_width=True, 
+            if st.button("📅 Calendar", use_container_width=True,
                         type="primary" if st.session_state.current_page == "calendar" else "secondary"):
                 st.session_state.current_page = "calendar"
                 st.rerun()
         with col2:
-            if st.button("📚 All Calendars", use_container_width=True,
+            if st.button("📚 All", use_container_width=True,
                         type="primary" if st.session_state.current_page == "all_calendars" else "secondary"):
                 st.session_state.current_page = "all_calendars"
                 st.rerun()
+
+        # Row 2: Tools
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("🔍 Availability", use_container_width=True,
+                        type="primary" if st.session_state.current_page == "availability" else "secondary"):
+                st.session_state.current_page = "availability"
+                st.rerun()
+        with col2:
+            if st.button("📊 Diff", use_container_width=True,
+                        type="primary" if st.session_state.current_page == "diff" else "secondary"):
+                st.session_state.current_page = "diff"
+                st.rerun()
+
+        # Row 3: Settings
+        if st.button("⚙️ Settings", use_container_width=True,
+                    type="primary" if st.session_state.current_page == "settings" else "secondary"):
+            st.session_state.current_page = "settings"
+            st.rerun()
         
         st.divider()
         
